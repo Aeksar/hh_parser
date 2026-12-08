@@ -1,0 +1,63 @@
+# This workflow will install Python dependencies, run tests and lint with a single version of Python
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+
+name: Python application
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:latest
+        ports:
+          - 27017:27017
+        env:
+          MONGO_INITDB_ROOT_USERNAME: ${{ secrets.MONGO_USER }}
+          MONGO_INITDB_ROOT_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v3
+      with:
+        python-version: "3.10"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    # - name: Wait for MongoDB to start
+    #   run: sleep 5
+    - name: Test with pytest
+      env:
+            MONGO_HOST: localhost
+            MONGO_PORT: 27017
+            MONGO_DB: job_data
+            MONGO_TEST_DB: test_job_data
+            MONGO_USER: ${{ secrets.MONGO_USER }}
+            MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+
+            RMQ_HOST: ${{ secrets.RMQ_HOST }}
+            RMQ_PORT: ${{ secrets.RMQ_PORT }}
+            RMQ_PASSWORD: ${{ secrets.RMQ_PASSWORD }}
+            RMQ_USER: ${{ secrets.RMQ_USER }}
+            RMQ_PRODUCE_QUEUE: ${{ secrets.RMQ_PRODUCE_QUEUE }}
+            RMQ_CONSUME_QUEUE: ${{ secrets.RMQ_CONSUME_QUEUE }}
+      run: |
+        pytest
+    # - name: Lint with flake8
+    #   run: |
+    #     # stop the build if there are Python syntax errors or undefined names
+    #     flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+    #     # exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+    #     flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+

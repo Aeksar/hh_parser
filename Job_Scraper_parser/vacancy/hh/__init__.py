@@ -1,0 +1,1 @@
+from .outer import get_page_data
